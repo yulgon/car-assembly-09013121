@@ -1,4 +1,6 @@
+from dataclasses import dataclass
 from enum import IntEnum
+from typing import Callable
 
 from car_domain import (
     BRAKE_RUN_LABELS,
@@ -36,6 +38,18 @@ VALID_RANGES = {
 }
 
 
+@dataclass(frozen=True)
+class StepDef:
+    """'선택형' 단계(차량 타입/엔진/제동장치/조향장치) 하나를 표현.
+
+    Run_Test 단계는 선택이 아니라 RUN/Test 분기이므로 이 구조에 억지로 끼워맞추지 않고 별도 처리한다.
+    """
+
+    show_menu: Callable[[], None]
+    select: Callable[[int], None]
+    next_step: "Step"
+
+
 class Wizard:
     """3단계 흐름: 차량 타입 선택 -> 부품 선택(엔진/제동장치/조향장치) -> 완성 차량 테스트."""
 
@@ -43,6 +57,21 @@ class Wizard:
         self.io = io
         self.selection = CarSelection()
         self.step = Step.CAR_TYPE
+
+        self._step_defs = {
+            Step.CAR_TYPE: StepDef(
+                self._show_car_type_menu, self._select_car_type, Step.ENGINE
+            ),
+            Step.ENGINE: StepDef(
+                self._show_engine_menu, self._select_engine, Step.BRAKE_SYSTEM
+            ),
+            Step.BRAKE_SYSTEM: StepDef(
+                self._show_brake_menu, self._select_brake, Step.STEERING_SYSTEM
+            ),
+            Step.STEERING_SYSTEM: StepDef(
+                self._show_steering_menu, self._select_steering, Step.RUN_TEST
+            ),
+        }
 
     def run(self) -> None:
         self.selection = CarSelection()
@@ -86,44 +115,32 @@ class Wizard:
     # ---- 1) 차량 타입 선택 / 2) 부품 선택 / 3) 완성 차량 테스트 진행 ----
 
     def _advance(self, answer: int) -> None:
-        if self.step == Step.CAR_TYPE:
-            self._select_car_type(answer)
+        step_def = self._step_defs.get(self.step)
+
+        if step_def is not None:
+            step_def.select(answer)
             self.io.delay(800)
-            self.step = Step.ENGINE
-        elif self.step == Step.ENGINE:
-            self._select_engine(answer)
-            self.io.delay(800)
-            self.step = Step.BRAKE_SYSTEM
-        elif self.step == Step.BRAKE_SYSTEM:
-            self._select_brake(answer)
-            self.io.delay(800)
-            self.step = Step.STEERING_SYSTEM
-        elif self.step == Step.STEERING_SYSTEM:
-            self._select_steering(answer)
-            self.io.delay(800)
-            self.step = Step.RUN_TEST
-        elif self.step == Step.RUN_TEST:
-            if answer == 1:
-                self._run_produced_car()
-                self.io.delay(2000)
-            elif answer == 2:
-                self.io.println("Test...")
-                self.io.delay(1500)
-                self._test_produced_car()
-                self.io.delay(2000)
+            self.step = step_def.next_step
+            return
+
+        # Step.RUN_TEST: 선택형 단계가 아니라 RUN/Test 분기이므로 별도 처리
+        if answer == 1:
+            self._run_produced_car()
+            self.io.delay(2000)
+        elif answer == 2:
+            self.io.println("Test...")
+            self.io.delay(1500)
+            self._test_produced_car()
+            self.io.delay(2000)
 
     # ---- 화면 출력 ----
 
     def _show_menu(self) -> None:
-        if self.step == Step.CAR_TYPE:
-            self._show_car_type_menu()
-        elif self.step == Step.ENGINE:
-            self._show_engine_menu()
-        elif self.step == Step.BRAKE_SYSTEM:
-            self._show_brake_menu()
-        elif self.step == Step.STEERING_SYSTEM:
-            self._show_steering_menu()
-        elif self.step == Step.RUN_TEST:
+        step_def = self._step_defs.get(self.step)
+
+        if step_def is not None:
+            step_def.show_menu()
+        else:
             self._show_run_test_menu()
 
         self.io.println("===============================")
