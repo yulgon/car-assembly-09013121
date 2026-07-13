@@ -1,3 +1,5 @@
+from enum import IntEnum
+
 from car_domain import (
     BRAKE_RUN_LABELS,
     BRAKE_SELECT_LABELS,
@@ -14,18 +16,23 @@ from car_domain import (
 )
 from io_backend import AssembleIO, ConsoleIO
 
-CAR_TYPE_Q = 0
-ENGINE_Q = 1
-BRAKE_SYSTEM_Q = 2
-STEERING_SYSTEM_Q = 3
-RUN_TEST = 4
+
+class Step(IntEnum):
+    """마법사 진행 단계 (차량 부품 도메인이 아니라 화면 흐름을 나타냄)."""
+
+    CAR_TYPE = 0
+    ENGINE = 1
+    BRAKE_SYSTEM = 2
+    STEERING_SYSTEM = 3
+    RUN_TEST = 4
+
 
 VALID_RANGES = {
-    CAR_TYPE_Q: (1, 3, "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능"),
-    ENGINE_Q: (0, 4, "ERROR :: 엔진은 1 ~ 4 범위만 선택 가능"),
-    BRAKE_SYSTEM_Q: (0, 3, "ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능"),
-    STEERING_SYSTEM_Q: (0, 2, "ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능"),
-    RUN_TEST: (0, 2, "ERROR :: Run 또는 Test 중 하나를 선택 필요"),
+    Step.CAR_TYPE: (1, 3, "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능"),
+    Step.ENGINE: (0, 4, "ERROR :: 엔진은 1 ~ 4 범위만 선택 가능"),
+    Step.BRAKE_SYSTEM: (0, 3, "ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능"),
+    Step.STEERING_SYSTEM: (0, 2, "ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능"),
+    Step.RUN_TEST: (0, 2, "ERROR :: Run 또는 Test 중 하나를 선택 필요"),
 }
 
 
@@ -35,11 +42,11 @@ class Wizard:
     def __init__(self, io: AssembleIO):
         self.io = io
         self.selection = CarSelection()
-        self.step = CAR_TYPE_Q
+        self.step = Step.CAR_TYPE
 
     def run(self) -> None:
         self.selection = CarSelection()
-        self.step = CAR_TYPE_Q
+        self.step = Step.CAR_TYPE
 
         while True:
             self.io.clear()
@@ -68,9 +75,9 @@ class Wizard:
                 continue
 
             if answer == 0:
-                if self.step == RUN_TEST:
-                    self.step = CAR_TYPE_Q
-                elif self.step > CAR_TYPE_Q:
+                if self.step == Step.RUN_TEST:
+                    self.step = Step.CAR_TYPE
+                elif self.step > Step.CAR_TYPE:
                     self.step -= 1
                 continue
 
@@ -79,23 +86,23 @@ class Wizard:
     # ---- 1) 차량 타입 선택 / 2) 부품 선택 / 3) 완성 차량 테스트 진행 ----
 
     def _advance(self, answer: int) -> None:
-        if self.step == CAR_TYPE_Q:
+        if self.step == Step.CAR_TYPE:
             self._select_car_type(answer)
             self.io.delay(800)
-            self.step = ENGINE_Q
-        elif self.step == ENGINE_Q:
+            self.step = Step.ENGINE
+        elif self.step == Step.ENGINE:
             self._select_engine(answer)
             self.io.delay(800)
-            self.step = BRAKE_SYSTEM_Q
-        elif self.step == BRAKE_SYSTEM_Q:
+            self.step = Step.BRAKE_SYSTEM
+        elif self.step == Step.BRAKE_SYSTEM:
             self._select_brake(answer)
             self.io.delay(800)
-            self.step = STEERING_SYSTEM_Q
-        elif self.step == STEERING_SYSTEM_Q:
+            self.step = Step.STEERING_SYSTEM
+        elif self.step == Step.STEERING_SYSTEM:
             self._select_steering(answer)
             self.io.delay(800)
-            self.step = RUN_TEST
-        elif self.step == RUN_TEST:
+            self.step = Step.RUN_TEST
+        elif self.step == Step.RUN_TEST:
             if answer == 1:
                 self._run_produced_car()
                 self.io.delay(2000)
@@ -108,15 +115,15 @@ class Wizard:
     # ---- 화면 출력 ----
 
     def _show_menu(self) -> None:
-        if self.step == CAR_TYPE_Q:
+        if self.step == Step.CAR_TYPE:
             self._show_car_type_menu()
-        elif self.step == ENGINE_Q:
+        elif self.step == Step.ENGINE:
             self._show_engine_menu()
-        elif self.step == BRAKE_SYSTEM_Q:
+        elif self.step == Step.BRAKE_SYSTEM:
             self._show_brake_menu()
-        elif self.step == STEERING_SYSTEM_Q:
+        elif self.step == Step.STEERING_SYSTEM:
             self._show_steering_menu()
-        elif self.step == RUN_TEST:
+        elif self.step == Step.RUN_TEST:
             self._show_run_test_menu()
 
         self.io.println("===============================")
