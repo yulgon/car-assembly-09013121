@@ -1,3 +1,5 @@
+import pytest
+
 from assemble import Wizard
 from io_backend import TestableIO
 
@@ -59,6 +61,21 @@ def test_out_of_range_input_shows_error_and_stays_on_step():
     output = run(["9", "1", "1", "1", "1", "2", "exit"])
     assert "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능" in output
     assert "PASS" in output
+
+
+@pytest.mark.parametrize(
+    "prefix, bad_answer, expected_error",
+    [
+        ([], "9", "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능"),
+        (["1"], "9", "ERROR :: 엔진은 1 ~ 4 범위만 선택 가능"),
+        (["1", "1"], "9", "ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능"),
+        (["1", "1", "1"], "9", "ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능"),
+        (["1", "1", "1", "1"], "9", "ERROR :: Run 또는 Test 중 하나를 선택 필요"),
+    ],
+)
+def test_out_of_range_input_per_step(prefix, bad_answer, expected_error):
+    output = run([*prefix, bad_answer, "exit"])
+    assert expected_error in output
 
 
 def test_zero_goes_back_one_step():

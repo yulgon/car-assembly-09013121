@@ -20,6 +20,14 @@ BRAKE_SYSTEM_Q = 2
 STEERING_SYSTEM_Q = 3
 RUN_TEST = 4
 
+VALID_RANGES = {
+    CAR_TYPE_Q: (1, 3, "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능"),
+    ENGINE_Q: (0, 4, "ERROR :: 엔진은 1 ~ 4 범위만 선택 가능"),
+    BRAKE_SYSTEM_Q: (0, 3, "ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능"),
+    STEERING_SYSTEM_Q: (0, 2, "ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능"),
+    RUN_TEST: (0, 2, "ERROR :: Run 또는 Test 중 하나를 선택 필요"),
+}
+
 
 class Wizard:
     """3단계 흐름: 차량 타입 선택 -> 부품 선택(엔진/제동장치/조향장치) -> 완성 차량 테스트."""
@@ -155,22 +163,13 @@ class Wizard:
     # ---- 입력 검증 ----
 
     def _is_valid_range(self, answer: int) -> bool:
-        if self.step == CAR_TYPE_Q and not (1 <= answer <= 3):
-            self.io.println("ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능")
-            return False
-        if self.step == ENGINE_Q and not (0 <= answer <= 4):
-            self.io.println("ERROR :: 엔진은 1 ~ 4 범위만 선택 가능")
-            return False
-        if self.step == BRAKE_SYSTEM_Q and not (0 <= answer <= 3):
-            self.io.println("ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능")
-            return False
-        if self.step == STEERING_SYSTEM_Q and not (0 <= answer <= 2):
-            self.io.println("ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능")
-            return False
-        if self.step == RUN_TEST and not (0 <= answer <= 2):
-            self.io.println("ERROR :: Run 또는 Test 중 하나를 선택 필요")
-            return False
-        return True
+        min_value, max_value, error_message = VALID_RANGES[self.step]
+
+        if min_value <= answer <= max_value:
+            return True
+
+        self.io.println(error_message)
+        return False
 
     # ---- 2) 부품 선택 ----
 
