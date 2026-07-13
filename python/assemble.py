@@ -1,261 +1,252 @@
-import time
-import sys
+from car_domain import (
+    BrakeSystem,
+    CarSelection,
+    CarType,
+    Engine,
+    SteeringSystem,
+    find_violation,
+)
+from io_backend import AssembleIO, ConsoleIO
 
-CLEAR_SCREEN = "\033[H\033[2J"
+CAR_TYPE_Q = 0
+ENGINE_Q = 1
+BRAKE_SYSTEM_Q = 2
+STEERING_SYSTEM_Q = 3
+RUN_TEST = 4
 
-CarType_Q = 0
-Engine_Q = 1
-brakeSystem_Q = 2
-SteeringSystem_Q = 3
-Run_Test = 4
 
-SEDAN = 1
-SUV = 2
-TRUCK = 3
+class Wizard:
+    """3단계 흐름: 차량 타입 선택 -> 부품 선택(엔진/제동장치/조향장치) -> 완성 차량 테스트."""
 
-GM = 1
-TOYOTA = 2
-WIA = 3
+    def __init__(self, io: AssembleIO):
+        self.io = io
+        self.selection = CarSelection()
+        self.step = CAR_TYPE_Q
 
-MANDO = 1
-CONTINENTAL = 2
-BOSCH_B = 3
+    def run(self) -> None:
+        self.selection = CarSelection()
+        self.step = CAR_TYPE_Q
 
-BOSCH_S = 1
-MOBIS = 2
+        while True:
+            self.io.clear()
+            self._show_menu()
+            self.io.print("INPUT > ")
 
-q0 = 0
-q1 = 0
-q2 = 0
-q3 = 0
-q4 = 0
+            buf = self.io.read_line()
+            if buf is None:
+                break
 
-def delay(ms):
-    t = ms / 1000.0
-    time.sleep(t)
+            buf = buf.strip()
 
-def clear():
-    sys.stdout.write(CLEAR_SCREEN)
-    sys.stdout.flush()
+            if buf == "exit":
+                self.io.println("바이바이")
+                break
 
-def show_menu(step):
-    clear()
-    if step == 0:
-        print("        ______________")
-        print("       /|            |")
-        print("  ____/_|_____________|____")
-        print(" |                      O  |")
-        print(" '-(@)----------------(@)--'")
-        print("===============================")
-        print("어떤 차량 타입을 선택할까요?")
-        print("1. Sedan")
-        print("2. SUV")
-        print("3. Truck")
-    elif step == 1:
-        print("어떤 엔진을 탑재할까요?")
-        print("0. 뒤로가기")
-        print("1. GM")
-        print("2. TOYOTA")
-        print("3. WIA")
-        print("4. 고장난 엔진")
-    elif step == 2:
-        print("어떤 제동장치를 선택할까요?")
-        print("0. 뒤로가기")
-        print("1. MANDO")
-        print("2. CONTINENTAL")
-        print("3. BOSCH")
-    elif step == 3:
-        print("어떤 조향장치를 선택할까요?")
-        print("0. 뒤로가기")
-        print("1. BOSCH")
-        print("2. MOBIS")
-    elif step == 4:
-        print("멋진 차량이 완성되었습니다.")
-        print("0. 처음 화면으로 돌아가기")
-        print("1. RUN")
-        print("2. Test")
-    print("===============================")
+            try:
+                answer = int(buf)
+            except ValueError:
+                self.io.println("ERROR :: 숫자만 입력 가능")
+                self.io.delay(800)
+                continue
 
-def is_valid_range(step, ans):
-    if step == 0:
-        if ans < 1 or ans > 3:
-            print("ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능")
+            if not self._is_valid_range(answer):
+                self.io.delay(800)
+                continue
+
+            if answer == 0:
+                if self.step == RUN_TEST:
+                    self.step = CAR_TYPE_Q
+                elif self.step > CAR_TYPE_Q:
+                    self.step -= 1
+                continue
+
+            self._advance(answer)
+
+    # ---- 1) 차량 타입 선택 / 2) 부품 선택 / 3) 완성 차량 테스트 진행 ----
+
+    def _advance(self, answer: int) -> None:
+        if self.step == CAR_TYPE_Q:
+            self._select_car_type(answer)
+            self.io.delay(800)
+            self.step = ENGINE_Q
+        elif self.step == ENGINE_Q:
+            self._select_engine(answer)
+            self.io.delay(800)
+            self.step = BRAKE_SYSTEM_Q
+        elif self.step == BRAKE_SYSTEM_Q:
+            self._select_brake(answer)
+            self.io.delay(800)
+            self.step = STEERING_SYSTEM_Q
+        elif self.step == STEERING_SYSTEM_Q:
+            self._select_steering(answer)
+            self.io.delay(800)
+            self.step = RUN_TEST
+        elif self.step == RUN_TEST:
+            if answer == 1:
+                self._run_produced_car()
+                self.io.delay(2000)
+            elif answer == 2:
+                self.io.println("Test...")
+                self.io.delay(1500)
+                self._test_produced_car()
+                self.io.delay(2000)
+
+    # ---- 화면 출력 ----
+
+    def _show_menu(self) -> None:
+        if self.step == CAR_TYPE_Q:
+            self._show_car_type_menu()
+        elif self.step == ENGINE_Q:
+            self._show_engine_menu()
+        elif self.step == BRAKE_SYSTEM_Q:
+            self._show_brake_menu()
+        elif self.step == STEERING_SYSTEM_Q:
+            self._show_steering_menu()
+        elif self.step == RUN_TEST:
+            self._show_run_test_menu()
+
+        self.io.println("===============================")
+
+    def _show_car_type_menu(self) -> None:
+        self.io.println("        ______________")
+        self.io.println("       /|            |")
+        self.io.println("  ____/_|_____________|____")
+        self.io.println(" |                      O  |")
+        self.io.println(" '-(@)----------------(@)--'")
+        self.io.println("===============================")
+        self.io.println("어떤 차량 타입을 선택할까요?")
+        self.io.println("1. Sedan")
+        self.io.println("2. SUV")
+        self.io.println("3. Truck")
+
+    def _show_engine_menu(self) -> None:
+        self.io.println("어떤 엔진을 탑재할까요?")
+        self.io.println("0. 뒤로가기")
+        self.io.println("1. GM")
+        self.io.println("2. TOYOTA")
+        self.io.println("3. WIA")
+        self.io.println("4. 고장난 엔진")
+
+    def _show_brake_menu(self) -> None:
+        self.io.println("어떤 제동장치를 선택할까요?")
+        self.io.println("0. 뒤로가기")
+        self.io.println("1. MANDO")
+        self.io.println("2. CONTINENTAL")
+        self.io.println("3. BOSCH")
+
+    def _show_steering_menu(self) -> None:
+        self.io.println("어떤 조향장치를 선택할까요?")
+        self.io.println("0. 뒤로가기")
+        self.io.println("1. BOSCH")
+        self.io.println("2. MOBIS")
+
+    def _show_run_test_menu(self) -> None:
+        self.io.println("멋진 차량이 완성되었습니다.")
+        self.io.println("0. 처음 화면으로 돌아가기")
+        self.io.println("1. RUN")
+        self.io.println("2. Test")
+
+    # ---- 입력 검증 ----
+
+    def _is_valid_range(self, answer: int) -> bool:
+        if self.step == CAR_TYPE_Q and not (1 <= answer <= 3):
+            self.io.println("ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능")
             return False
-    if step == 1:
-        if ans < 0 or ans > 4:
-            print("ERROR :: 엔진은 1 ~ 4 범위만 선택 가능")
+        if self.step == ENGINE_Q and not (0 <= answer <= 4):
+            self.io.println("ERROR :: 엔진은 1 ~ 4 범위만 선택 가능")
             return False
-    if step == 2:
-        if ans < 0 or ans > 3:
-            print("ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능")
+        if self.step == BRAKE_SYSTEM_Q and not (0 <= answer <= 3):
+            self.io.println("ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능")
             return False
-    if step == 3:
-        if ans < 0 or ans > 2:
-            print("ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능")
+        if self.step == STEERING_SYSTEM_Q and not (0 <= answer <= 2):
+            self.io.println("ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능")
             return False
-    if step == 4:
-        if ans < 0 or ans > 2:
-            print("ERROR :: Run 또는 Test 중 하나를 선택 필요")
+        if self.step == RUN_TEST and not (0 <= answer <= 2):
+            self.io.println("ERROR :: Run 또는 Test 중 하나를 선택 필요")
             return False
-    return True
+        return True
 
-def select_car_type(a):
-    global q0
-    q0 = a
-    if a == 1:
-        print("차량 타입으로 Sedan을 선택하셨습니다.")
-    elif a == 2:
-        print("차량 타입으로 SUV을 선택하셨습니다.")
-    elif a == 3:
-        print("차량 타입으로 Truck을 선택하셨습니다.")
+    # ---- 2) 부품 선택 ----
 
-def select_engine(a):
-    global q1
-    q1 = a
-    if a == 1:
-        print("GM 엔진을 선택하셨습니다.")
-    elif a == 2:
-        print("TOYOTA 엔진을 선택하셨습니다.")
-    elif a == 3:
-        print("WIA 엔진을 선택하셨습니다.")
-    elif a == 4:
-        print("고장난 엔진을 선택하셨습니다.")
+    def _select_car_type(self, answer: int) -> None:
+        self.selection.car_type = CarType(answer)
 
-def select_brake(a):
-    global q2
-    q2 = a
-    if a == 1:
-        print("MANDO 제동장치를 선택하셨습니다.")
-    elif a == 2:
-        print("CONTINENTAL 제동장치를 선택하셨습니다.")
-    elif a == 3:
-        print("BOSCH 제동장치를 선택하셨습니다.")
+        name = {CarType.SEDAN: "Sedan", CarType.SUV: "SUV", CarType.TRUCK: "Truck"}[
+            self.selection.car_type
+        ]
+        self.io.println(f"차량 타입으로 {name}을 선택하셨습니다.")
 
-def select_steering(a):
-    global q3
-    q3 = a
-    if a == 1:
-        print("BOSCH 조향장치를 선택하셨습니다.")
-    elif a == 2:
-        print("MOBIS 조향장치를 선택하셨습니다.")
+    def _select_engine(self, answer: int) -> None:
+        self.selection.engine = Engine(answer)
 
-def is_valid_check():
-    if q0 == SEDAN and q2 == CONTINENTAL:
-        return False
-    if q0 == SUV and q1 == TOYOTA:
-        return False
-    if q0 == TRUCK and q1 == WIA:
-        return False
-    if q0 == TRUCK and q2 == MANDO:
-        return False
-    if q2 == BOSCH_B and q3 != BOSCH_S:
-        return False
-    return True
+        if self.selection.engine == Engine.BROKEN:
+            self.io.println("고장난 엔진을 선택하셨습니다.")
+            return
 
-def run_produced_car():
-    if not is_valid_check():
-        print("자동차가 동작되지 않습니다")
-        return
-    if q1 == 4:
-        print("엔진이 고장나있습니다.")
-        print("자동차가 움직이지 않습니다.")
-        return
+        name = {Engine.GM: "GM", Engine.TOYOTA: "TOYOTA", Engine.WIA: "WIA"}[
+            self.selection.engine
+        ]
+        self.io.println(f"{name} 엔진을 선택하셨습니다.")
 
-    if q0 == 1:
-        print("Car Type : Sedan")
-    elif q0 == 2:
-        print("Car Type : SUV")
-    elif q0 == 3:
-        print("Car Type : Truck")
+    def _select_brake(self, answer: int) -> None:
+        self.selection.brake = BrakeSystem(answer)
 
-    if q1 == 1:
-        print("Engine   : GM")
-    elif q1 == 2:
-        print("Engine   : TOYOTA")
-    elif q1 == 3:
-        print("Engine   : WIA")
+        name = {
+            BrakeSystem.MANDO: "MANDO",
+            BrakeSystem.CONTINENTAL: "CONTINENTAL",
+            BrakeSystem.BOSCH: "BOSCH",
+        }[self.selection.brake]
+        self.io.println(f"{name} 제동장치를 선택하셨습니다.")
 
-    if q2 == 1:
-        print("Brake    : Mando")
-    elif q2 == 2:
-        print("Brake    : Continental")
-    elif q2 == 3:
-        print("Brake    : Bosch")
+    def _select_steering(self, answer: int) -> None:
+        self.selection.steering = SteeringSystem(answer)
 
-    if q3 == 1:
-        print("Steering : Bosch")
-    elif q3 == 2:
-        print("Steering : Mobis")
+        name = {SteeringSystem.BOSCH: "BOSCH", SteeringSystem.MOBIS: "MOBIS"}[
+            self.selection.steering
+        ]
+        self.io.println(f"{name} 조향장치를 선택하셨습니다.")
 
-    print("자동차가 동작됩니다.")
+    # ---- 3) 완성 차량 테스트 ----
 
-def test_produced_car():
-    if q0 == SEDAN and q2 == CONTINENTAL:
-        print("FAIL\nSedan에는 Continental제동장치 사용 불가")
-    elif q0 == SUV and q1 == TOYOTA:
-        print("FAIL\nSUV에는 TOYOTA엔진 사용 불가")
-    elif q0 == TRUCK and q1 == WIA:
-        print("FAIL\nTruck에는 WIA엔진 사용 불가")
-    elif q0 == TRUCK and q2 == MANDO:
-        print("FAIL\nTruck에는 Mando제동장치 사용 불가")
-    elif q2 == BOSCH_B and q3 != BOSCH_S:
-        print("FAIL\nBosch제동장치에는 Bosch조향장치 이외 사용 불가")
-    else:
-        print("PASS")
+    def _run_produced_car(self) -> None:
+        violation = find_violation(self.selection)
 
-def main():
-    step = 0
-    while True:
-        show_menu(step)
-        buf = input("INPUT > ").strip()
+        if violation is not None:
+            self.io.println("자동차가 동작되지 않습니다")
+            return
 
-        if buf == "exit":
-            print("바이바이")
-            break
+        if self.selection.engine == Engine.BROKEN:
+            self.io.println("엔진이 고장나있습니다.")
+            self.io.println("자동차가 움직이지 않습니다.")
+            return
 
-        try:
-            ans = int(buf)
-        except:
-            print("ERROR :: 숫자만 입력 가능")
-            delay(800)
-            continue
+        car_names = {CarType.SEDAN: "Sedan", CarType.SUV: "SUV", CarType.TRUCK: "Truck"}
+        engine_names = {Engine.GM: "GM", Engine.TOYOTA: "TOYOTA", Engine.WIA: "WIA"}
+        brake_names = {
+            BrakeSystem.MANDO: "Mando",
+            BrakeSystem.CONTINENTAL: "Continental",
+            BrakeSystem.BOSCH: "Bosch",
+        }
+        steering_names = {SteeringSystem.BOSCH: "Bosch", SteeringSystem.MOBIS: "Mobis"}
 
-        if not is_valid_range(step, ans):
-            delay(800)
-            continue
+        self.io.println(f"Car Type : {car_names[self.selection.car_type]}")
+        self.io.println(f"Engine   : {engine_names[self.selection.engine]}")
+        self.io.println(f"Brake    : {brake_names[self.selection.brake]}")
+        self.io.println(f"Steering : {steering_names[self.selection.steering]}")
+        self.io.println("자동차가 동작됩니다.")
 
-        if ans == 0:
-            if step == 4:
-                step = 0
-            elif step > 0:
-                step = step - 1
-            continue
+    def _test_produced_car(self) -> None:
+        violation = find_violation(self.selection)
 
-        if step == 0:
-            select_car_type(ans)
-            delay(800)
-            step = 1
-        elif step == 1:
-            select_engine(ans)
-            delay(800)
-            step = 2
-        elif step == 2:
-            select_brake(ans)
-            delay(800)
-            step = 3
-        elif step == 3:
-            select_steering(ans)
-            delay(800)
-            step = 4
-        elif step == 4:
-            if ans == 1:
-                run_produced_car()
-                delay(2000)
-            elif ans == 2:
-                print("Test...")
-                delay(1500)
-                test_produced_car()
-                delay(2000)
+        if violation is not None:
+            self.io.println(f"FAIL\n{violation.reason}")
+        else:
+            self.io.println("PASS")
+
+
+def main() -> None:
+    Wizard(ConsoleIO()).run()
+
 
 if __name__ == "__main__":
     main()
