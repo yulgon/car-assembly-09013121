@@ -40,6 +40,8 @@ class ConsoleIO:
 
 
 class TestableIO:
+    __test__ = False  # pytest: 클래스 이름이 Test로 시작하지만 테스트 케이스가 아님
+
     def __init__(self, inputs: List[str]):
         self._inputs = list(inputs)
         self._index = 0
