@@ -1,4 +1,10 @@
 from car_domain import (
+    BRAKE_RUN_LABELS,
+    BRAKE_SELECT_LABELS,
+    CAR_TYPE_LABELS,
+    ENGINE_LABELS,
+    STEERING_RUN_LABELS,
+    STEERING_SELECT_LABELS,
     BrakeSystem,
     CarSelection,
     CarType,
@@ -170,10 +176,7 @@ class Wizard:
 
     def _select_car_type(self, answer: int) -> None:
         self.selection.car_type = CarType(answer)
-
-        name = {CarType.SEDAN: "Sedan", CarType.SUV: "SUV", CarType.TRUCK: "Truck"}[
-            self.selection.car_type
-        ]
+        name = CAR_TYPE_LABELS[self.selection.car_type]
         self.io.println(f"차량 타입으로 {name}을 선택하셨습니다.")
 
     def _select_engine(self, answer: int) -> None:
@@ -183,27 +186,17 @@ class Wizard:
             self.io.println("고장난 엔진을 선택하셨습니다.")
             return
 
-        name = {Engine.GM: "GM", Engine.TOYOTA: "TOYOTA", Engine.WIA: "WIA"}[
-            self.selection.engine
-        ]
+        name = ENGINE_LABELS[self.selection.engine]
         self.io.println(f"{name} 엔진을 선택하셨습니다.")
 
     def _select_brake(self, answer: int) -> None:
         self.selection.brake = BrakeSystem(answer)
-
-        name = {
-            BrakeSystem.MANDO: "MANDO",
-            BrakeSystem.CONTINENTAL: "CONTINENTAL",
-            BrakeSystem.BOSCH: "BOSCH",
-        }[self.selection.brake]
+        name = BRAKE_SELECT_LABELS[self.selection.brake]
         self.io.println(f"{name} 제동장치를 선택하셨습니다.")
 
     def _select_steering(self, answer: int) -> None:
         self.selection.steering = SteeringSystem(answer)
-
-        name = {SteeringSystem.BOSCH: "BOSCH", SteeringSystem.MOBIS: "MOBIS"}[
-            self.selection.steering
-        ]
+        name = STEERING_SELECT_LABELS[self.selection.steering]
         self.io.println(f"{name} 조향장치를 선택하셨습니다.")
 
     # ---- 3) 완성 차량 테스트 ----
@@ -220,19 +213,10 @@ class Wizard:
             self.io.println("자동차가 움직이지 않습니다.")
             return
 
-        car_names = {CarType.SEDAN: "Sedan", CarType.SUV: "SUV", CarType.TRUCK: "Truck"}
-        engine_names = {Engine.GM: "GM", Engine.TOYOTA: "TOYOTA", Engine.WIA: "WIA"}
-        brake_names = {
-            BrakeSystem.MANDO: "Mando",
-            BrakeSystem.CONTINENTAL: "Continental",
-            BrakeSystem.BOSCH: "Bosch",
-        }
-        steering_names = {SteeringSystem.BOSCH: "Bosch", SteeringSystem.MOBIS: "Mobis"}
-
-        self.io.println(f"Car Type : {car_names[self.selection.car_type]}")
-        self.io.println(f"Engine   : {engine_names[self.selection.engine]}")
-        self.io.println(f"Brake    : {brake_names[self.selection.brake]}")
-        self.io.println(f"Steering : {steering_names[self.selection.steering]}")
+        self.io.println(f"Car Type : {CAR_TYPE_LABELS[self.selection.car_type]}")
+        self.io.println(f"Engine   : {ENGINE_LABELS[self.selection.engine]}")
+        self.io.println(f"Brake    : {BRAKE_RUN_LABELS[self.selection.brake]}")
+        self.io.println(f"Steering : {STEERING_RUN_LABELS[self.selection.steering]}")
         self.io.println("자동차가 동작됩니다.")
 
     def _test_produced_car(self) -> None:

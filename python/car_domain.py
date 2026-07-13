@@ -27,6 +27,25 @@ class SteeringSystem(Enum):
     MOBIS = 2
 
 
+CAR_TYPE_LABELS = {CarType.SEDAN: "Sedan", CarType.SUV: "SUV", CarType.TRUCK: "Truck"}
+
+ENGINE_LABELS = {Engine.GM: "GM", Engine.TOYOTA: "TOYOTA", Engine.WIA: "WIA"}
+
+BRAKE_SELECT_LABELS = {
+    BrakeSystem.MANDO: "MANDO",
+    BrakeSystem.CONTINENTAL: "CONTINENTAL",
+    BrakeSystem.BOSCH: "BOSCH",
+}
+BRAKE_RUN_LABELS = {
+    BrakeSystem.MANDO: "Mando",
+    BrakeSystem.CONTINENTAL: "Continental",
+    BrakeSystem.BOSCH: "Bosch",
+}
+
+STEERING_SELECT_LABELS = {SteeringSystem.BOSCH: "BOSCH", SteeringSystem.MOBIS: "MOBIS"}
+STEERING_RUN_LABELS = {SteeringSystem.BOSCH: "Bosch", SteeringSystem.MOBIS: "Mobis"}
+
+
 @dataclass
 class CarSelection:
     car_type: Optional[CarType] = None
